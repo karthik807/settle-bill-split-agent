@@ -17,8 +17,8 @@ Objects), React, TypeScript.
 
 ## Run it
 
-Needs Node 22.15+, 24 or 26, and a DeepSpace login (`npx deepspace auth login`,
-GitHub or Google).
+Needs Node 22.15+, 24 or 26, npm 11.6+, and a DeepSpace login
+(`npx deepspace auth login`, GitHub or Google).
 
 ```bash
 npm install
@@ -33,6 +33,24 @@ The multi-user specs need `@deepspace.test` accounts named `Settle Host`,
 `npx deepspace test accounts create --email <name>@deepspace.test --name "<Name>" --password-stdin`
 and pipe the password in. Receipt scanning and file uploads in local dev work
 only after the app has been deployed once (a platform requirement).
+
+## Run your own copy
+
+`npm run test:unit` needs no login or registration. It works straight from a clone.
+
+To run the app or the Playwright specs from a clone, note that `wrangler.toml`
+contains this app's id (`DEEPSPACE_APP_ID`), so commands would act on the
+original app. A different account must make a separate copy:
+
+1. `npx deepspace app init --new-id`. This writes a fresh app id, giving the
+   copy its own data and secrets.
+2. Pick your own unique `name` in `wrangler.toml` (it becomes `<name>.app.space`).
+3. Set `[vars].APP_NAME` in `wrangler.toml` to that same name. The summary
+   email builds its link from it. `APP_NAME` in `src/constants.ts` is only the
+   on-screen name ("Settle"), so change it if you like.
+
+This path comes from the DeepSpace docs (app identity guide). It has **not**
+been tested from a clone.
 
 ## Architecture
 

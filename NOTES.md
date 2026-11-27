@@ -248,8 +248,8 @@ I stopped to show the exact commands. Spike (b) (a server action writing into
 - Local: the guest saw the host's action write **114 ms** after the request started.
 - Deployed: **354 ms** and **202 ms** on two runs.
 
-### Real receipt (`~/Desktop/receipt-test/check.jpeg`, never copied into the repo)
-A Stop & Shop grocery receipt, phone photo on a bedsheet. The answer key, as I
+### Real receipt (a local-only receipt photo, never copied into the repo)
+A real grocery receipt photographed on a bedspread. The answer key, as I
 read it: 8 products + 2×0.05 bag fee, two `$2.00 SAVINGS` lines under the two
 honey cashews, `Total After Savings 35.92`, tax 0.16, balance **36.08**.
 
