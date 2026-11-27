@@ -77,7 +77,7 @@ function BillScreen({ billId }: { billId: string }) {
       {showSetup && <HostSetup billId={billId} bill={bill} />}
       {!isHost && meta.status === 'draft' && <GuestWaiting bill={bill} />}
       {showClaims && <ClaimBoard billId={billId} bill={bill} />}
-      {meta.status === 'finalized' && <Results bill={bill} />}
+      {meta.status === 'finalized' && <Results billId={billId} bill={bill} />}
     </div>
   )
 }

@@ -34,6 +34,7 @@ import {
 } from '../lib/receipt'
 import type { BillMeta, BillResult, Claim, Item, Person } from '../lib/bill-types'
 import { billRoomId, createRoomTools } from '../server/room-tools'
+import { emailMyShareCore } from './email-share'
 
 type Ctx = ActionContext<Env>
 type Rec<T> = { recordId: string; data: T; createdBy?: string }
@@ -552,6 +553,20 @@ async function setClaim(ctx: Ctx): Promise<ActionResult> {
   return ok({ itemId, claimed })
 }
 
+/** Opt-in "email me my share". All rules live in email-share.ts (unit-tested). */
+async function emailMyShare(ctx: Ctx): Promise<ActionResult> {
+  const roomId = billRoomId(ctx.params.billId)
+  if (!roomId) return fail('Unknown bill.', 'not_found')
+  return emailMyShareCore({
+    userId: ctx.userId,
+    billId: ctx.params.billId as string,
+    room: createRoomTools(ctx.env, ctx.userId, ctx.callerJwt, roomId),
+    main: ctx.tools,
+    // Link built from the app's own name, never from the request.
+    origin: `https://${ctx.env.APP_NAME}.app.space`,
+  })
+}
+
 export const billActions = {
   createBill,
   extractReceipt,
@@ -562,4 +577,5 @@ export const billActions = {
   finalizeBill,
   joinBill,
   setClaim,
+  emailMyShare,
 }

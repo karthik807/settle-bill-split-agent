@@ -3,10 +3,13 @@
  * finalizeBill, never the live claim rows, so what people see can't drift.
  */
 
+import { useState } from 'react'
+import { Button } from '../ui'
+import { callAction } from '../../lib/actions-client'
 import { money } from '../../lib/format'
 import type { BillState } from './useBill'
 
-export function Results({ bill }: { bill: BillState }) {
+export function Results({ billId, bill }: { billId: string; bill: BillState }) {
   const { meta, userId } = bill
   const result = meta?.result
   if (!meta || !result) return null
@@ -21,6 +24,9 @@ export function Results({ bill }: { bill: BillState }) {
         Settled. Everyone's shares add up to the bill total, {money(result.grandTotalCents, cur)}
         {sum === result.grandTotalCents ? ' ✓' : ''}.
       </p>
+      {userId && result.people.some((p) => p.userId === userId) && (
+        <EmailMyShare billId={billId} status={meta.emailStatus?.[userId] ?? null} />
+      )}
       <div className="grid gap-3 sm:grid-cols-2">
         {people.map((p) => {
           const theirs = result.items.filter((i) => i.claimers.includes(p.userId))
@@ -85,5 +91,40 @@ export function Results({ bill }: { bill: BillState }) {
         up to the bill exactly.
       </p>
     </section>
+  )
+}
+
+/**
+ * Opt-in: email ONLY me MY share. The server picks the address (my account's),
+ * so this button sends nothing but the bill id. Failures show inline and never
+ * break the page.
+ */
+function EmailMyShare({ billId, status }: { billId: string; status: 'sent' | 'failed' | 'skipped' | null }) {
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
+
+  async function send() {
+    setBusy(true)
+    setMsg(null)
+    const r = await callAction('emailMyShare', { billId })
+    setBusy(false)
+    setMsg(r.ok ? { ok: true, text: 'Sent to the email on your account.' } : { ok: false, text: r.error })
+  }
+
+  return (
+    <div className="flex flex-wrap items-center gap-3" data-testid="email-share">
+      <Button variant="outline" onClick={send} loading={busy} data-testid="email-my-share">
+        {status === 'sent' ? 'Email me my share again' : 'Email me my share'}
+      </Button>
+      {msg ? (
+        <span role="status" data-testid="email-message" className={`text-sm ${msg.ok ? 'text-foreground' : 'text-destructive'}`}>
+          {msg.text}
+        </span>
+      ) : status === 'sent' ? (
+        <span className="text-sm text-muted-foreground">Already sent to you.</span>
+      ) : status === 'failed' ? (
+        <span className="text-sm text-muted-foreground">The last attempt failed.</span>
+      ) : null}
+    </div>
   )
 }

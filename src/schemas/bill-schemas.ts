@@ -140,6 +140,18 @@ export const extractionUsageSchema: CollectionSchema = {
   permissions: { '*': NONE, viewer: NONE, member: NONE, admin: NONE },
 }
 
+/** MAIN room: per-user daily summary-email counter (spend cap). Never readable. */
+export const emailUsageSchema: CollectionSchema = {
+  name: 'email-usage',
+  columns: [
+    { name: 'userId', storage: 'text', interpretation: 'plain', required: true },
+    { name: 'day', storage: 'text', interpretation: 'plain', required: true },
+    { name: 'count', storage: 'number', interpretation: 'plain' },
+  ],
+  uniqueOn: ['userId', 'day'],
+  permissions: { '*': NONE, viewer: NONE, member: NONE, admin: NONE },
+}
+
 /** Collections a bill page mounts in its `bill:<id>` RecordScope. */
 export const billRoomSchemas: CollectionSchema[] = [
   billMetaSchema,

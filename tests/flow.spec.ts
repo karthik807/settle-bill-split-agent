@@ -84,4 +84,22 @@ test('host types a bill, guest claims live, host finalizes, totals add up', asyn
 
   // Locked: no claim buttons any more.
   await expect(g.getByTestId('claim-item')).toHaveCount(0)
+
+  // "Email me my share": action stubbed IN THE BROWSER, so no real email.
+  // Failure first (page must keep working), then success.
+  let calls = 0
+  await g.route('**/api/actions/emailMyShare', (route) => {
+    calls++
+    return route.fulfill({
+      json: calls === 1
+        ? { success: false, error: "We couldn't send the email right now. Please try again later.", code: 'send_failed' }
+        : { success: true, data: { status: 'sent' } },
+    })
+  })
+  await g.getByTestId('email-my-share').click()
+  await expect(g.getByTestId('email-message')).toHaveText(/couldn't send/)
+  await expect(g.getByTestId('results')).toBeVisible()
+  await g.getByTestId('email-my-share').click()
+  await expect(g.getByTestId('email-message')).toHaveText('Sent to the email on your account.')
+  expect(calls).toBe(2)
 })

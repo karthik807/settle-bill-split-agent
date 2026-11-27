@@ -141,6 +141,19 @@ test.describe('Settle actions', () => {
     })
   })
 
+  test('emailMyShare (real worker): refused before finalize and for non-participants; sends nothing', async ({ users }) => {
+    const [host, outsider] = await users(['Settle Host', 'Settle Guest B'])
+    const { billId, items } = await setupOpenBill(host.page)
+    expect(await act(host.page, 'emailMyShare', { billId })).toMatchObject({ success: false, code: 'wrong_state' })
+    await act(host.page, 'openBill', { billId })
+    for (const id of Object.values(items)) await act(host.page, 'setClaim', { billId, itemId: id, claimed: true })
+    expect(await act(host.page, 'emailMyShare', { billId })).toMatchObject({ success: false, code: 'wrong_state' })
+    expect((await act(host.page, 'finalizeBill', { billId })).success).toBe(true)
+    await outsider.page.goto('/home')
+    expect(await act(outsider.page, 'emailMyShare', { billId })).toMatchObject({ success: false, code: 'forbidden' })
+    expect(await act(outsider.page, 'emailMyShare', { billId: 'not-a-uuid' })).toMatchObject({ code: 'not_found' })
+  })
+
   test('race: every claim that reported success is in the frozen result', async ({ users }) => {
     test.setTimeout(120_000)
     const [host, ana, ben] = await users(['Settle Host', 'Settle Guest A', 'Settle Guest B'])

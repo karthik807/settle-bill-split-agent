@@ -12,6 +12,7 @@ import { usersSchema } from './schemas/users-schema'
 import { settingsSchema } from './schemas/admin-schema'
 import {
   billRoomSchemas,
+  emailUsageSchema,
   extractionUsageSchema,
   myBillsSchema,
 } from './schemas/bill-schemas'
@@ -22,6 +23,7 @@ export const schemas: CollectionSchema[] = [
   settingsSchema,
   myBillsSchema,
   extractionUsageSchema,
+  emailUsageSchema,
   ...billRoomSchemas,
 ]
 
