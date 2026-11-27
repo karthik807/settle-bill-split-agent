@@ -1,5 +1,5 @@
 /** App name — replaced by the CLI during scaffolding */
-export const APP_NAME = 'settle-bill-split'
+export const APP_NAME = 'Settle'
 
 /** Immutable app identity — data scope keys to this, so renames never
  *  strand your records.
