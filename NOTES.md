@@ -184,5 +184,138 @@ I stopped to show the exact commands. Spike (b) (a server action writing into
 
 ---
 
+## Task 2 — Register, deploy, spike (b), server actions, UI (2026-11-27)
+
+### What I did, in order
+1. **Git identity for this repo only:** `user.name "karthik ramesh"`,
+   `user.email 84334686+karthik807@users.noreply.github.com` (no `--global`).
+2. **`npx deepspace app init --json`** → `app_01M8FBJ0AHP2P69V2GS4Z8CCF6`. It made the
+   first commit itself with **everything** in the folder (90 files), so the
+   "separate commits" planned for money.ts / notes ended up inside it. History
+   was not rewritten to split them. A secrets audit ran again before it: clean.
+3. **GitHub:** `git remote add origin …settle-bill-split-agent.git` + `git push -u
+   origin main` (saved keychain credentials, no prompt).
+4. **`deepspace status --json`** showed `sourceInference: "github"`. After the
+   human's OK, **first `deepspace deploy`** → live at https://settle-bill-split.app.space.
+   That release permanently tied the app to the GitHub repo. `deepspace push` is never used.
+5. **Three test accounts** (`settle-host`, `settle-guest-a`, `settle-guest-b`
+   @deepspace.test). Passwords were random, piped through stdin, and stored
+   by the CLI in `~/.deepspace/test-accounts.json` (outside the repo).
+6. Built and tested in this order: room tools → security fix → schemas →
+   receipt parser → server actions → action tests → UI → UI flow test →
+   real-receipt run → deploy → same tests against the live URL.
+
+### Key design choices (interview version)
+- **One room per bill.** `createBill` makes the id on the server with
+  `crypto.randomUUID()`. Bill data lives in the `bill:<uuid>` Durable Object.
+  `src/server/room-tools.ts` will only open the main room or a room matching
+  `^bill:` + lowercase v4 UUID; anything else throws before a Durable Object
+  is touched. (That file is the scaffold's tools factory, moved and given a
+  `roomId` parameter.)
+- **Browsers can't write anything.** Every bill collection has create/update/
+  delete = false for every role (even admin). Signed-in members can read.
+  Signed-out visitors see nothing. All writes go through
+  `src/actions/bill-actions.ts`, which checks: are you the host? Is the bill in
+  the right state? Your claim row is always keyed to *your* verified user id.
+- **Claims are rows, not counters.** The row id is `${itemId}:${userId}`, plus
+  `uniqueOn [itemId, userId]`. Two people tapping the same item make two rows.
+  The same person double-tapping hits the same row. `setClaim` takes
+  `claimed: true/false` (a target state, not a toggle), so retries are safe.
+- **Finalize vs. late taps (a change from PLAN.md).** The plan said a claim
+  would "write, check again, then delete itself". Writing it out showed that
+  delete could remove a claim finalize had *already counted*. Final rule:
+  finalize flips the status to `finalizing`, then reads the claims, then reads
+  them **again**, retrying until the two reads match, then freezes the
+  snapshot into `bill-meta.result`. `setClaim` refuses to start unless the bill
+  is `open`. If it notices *after* writing that the bill was locked, it replies
+  "your tap may not count" instead of deleting anything. **After finalize, the
+  UI shows only the snapshot**, and leftover claim rows are ignored.
+- **Spend lock-down (security fix).** The scaffold's `/api/integrations/*` let
+  **any signed-in user** call any owner-billed integration (Anthropic, email…)
+  straight from the browser, at the owner's expense. That bypassed the
+  per-host daily cap. Owner-billed integrations now get 403 from the browser
+  unless marked `browser: true` (none are). Server actions use a separate path.
+- **Receipt photo upload:** the browser shrinks it (≤1568 px JPEG, which also
+  strips GPS/EXIF) and sends base64 to `extractReceipt`. The **server** stores it
+  in the host's *private* folder under a key it chooses. No storage key ever
+  comes from the browser.
+- **Query paging:** a server-side query returns at most 50 rows / ~30 KB by
+  default. `queryAll` follows `nextOffset`, so big bills aren't silently cut off.
+  Hard caps: 200 items, 50 people, 20 scans per host per day.
+- **Manual entry works with no LLM**, and the flow test uses only manual entry.
+
+### Spike (b): server action → bill room → second user, live
+- Local: the guest saw the host's action write **114 ms** after the request started.
+- Deployed: **354 ms** and **202 ms** on two runs.
+
+### Real receipt (`~/Desktop/receipt-test/check.jpeg`, never copied into the repo)
+A Stop & Shop grocery receipt, phone photo on a bedsheet. The answer key, as I
+read it: 8 products + 2×0.05 bag fee, two `$2.00 SAVINGS` lines under the two
+honey cashews, `Total After Savings 35.92`, tax 0.16, balance **36.08**.
+
+Run 1 (original prompt), `claude-haiku-5-5`, real path (browser shrink → action → haiku):
+- **All 8 items and prices correct.** Tax 0.16, fees 0.10 (bag fee), discount 4.00,
+  total 36.08. `validateBill` → **exact, diff 0**. It ignored every trap: "PRICE
+  YOU PAY" lines, the 35.92 subtotal, payment lines, "Card Savings 4.00", and
+  the year-to-date "2026 CARD SAVINGS $63.94".
+- **What was wrong was my prompt, not the reading:** I told it to put *all*
+  discounts in one bill-wide `discount`, so the $4.00 that belonged to the
+  cashews would have been spread over everyone. **Fixed** the prompt so that
+  savings that clearly belong to an item lower that item's price.
+Run 2+ (fixed prompt): cashews 6.99 each, discount 0.00, still exact at $36.08. My
+synthetic receipt with a *bill-wide* Happy Hour discount still keeps its $5.00
+discount (no regression).
+- **Still imperfect (not fixed):** (a) names are the till's abbreviations
+  (`CTSNK HNYCSW 8Z`). The host can rename them; I deliberately don't ask the
+  model to "expand" names, because that invites invented ones. (b) **Tax
+  applied only to the Colgate** (`T` flag), but Settle spreads tax in
+  proportion over everyone. Correct handling needs taxed/untaxed flags on each
+  item. That's a real limitation for grocery receipts; it doesn't matter at
+  restaurants, where everything is taxed.
+- **Model decision:** haiku was accurate on both receipts, so I did **not**
+  move to a bigger model. All Anthropic usage so far: 14 calls, **$0.02**.
+
+### Test results (final run)
+- `npm run test:unit` → **75 passed** (money 63, receipt parser 9, scaffold 3).
+- `npx deepspace test run all` (local) → **18 passed, 1 skipped** (the local-only
+  photo test skips itself without `RECEIPT_PATH`).
+- Same specs against **https://settle-bill-split.app.space** → **8/8 passed**,
+  including the race test (14 claims before the lock and 52 refused after it;
+  every claim that reported success is in the frozen result) and the real
+  receipt with the photo-privacy check (host's browser renders it; signed out → 401).
+
+### Problems hit, and honest gaps
+- `app init` committed everything at once (above).
+- I forgot the `Co-Authored-By` trailer on 4 local commits; I added it with
+  `git rebase --exec … --amend` **before** they were ever pushed.
+- `deepspace test run` doesn't pass `-g` through to Playwright; I ran whole files instead.
+- **Race test, first version, proved nothing:** 0 of 6 claims landed before
+  the lock. I rewrote it to stream claims while finalize fires mid-stream, and
+  it now requires both sides of the lock to be exercised.
+- **Mutation check on the race code: NOT caught.** With `setClaim`'s re-check
+  after writing switched off, the race test still passed. That check guards a
+  very narrow window (the write has to land after finalize's *second* read),
+  which never happened in practice. The check that actually refused the late
+  taps is the one *before* writing. The protocol is sound on paper, but I can't
+  show that line matters without test-only delays.
+- **Photo preview flake:** in 2 of ~9 deployed runs the host's receipt image
+  didn't load (`naturalWidth 0`). Once I logged requests, I couldn't make it
+  happen again (6 straight passes: same-origin image request with the cookie →
+  200). Cause unknown. Added a single retry after 1s as a safety net. It's
+  still an open item.
+- A heredoc command was blocked by a safety check that couldn't parse it
+  (nothing was being deleted). I wrote those two files with the Write tool instead.
+- Zero-decimal currencies (JPY, KRW) would display a meaningless ".00". The
+  currency is a label only.
+- Test bills created by the e2e runs exist in the **deployed** app's storage
+  (titles start with `__test__`, owned by the test accounts). Not cleaned up.
+
+### Not built yet (per the cut order)
+- **QR code:** not built. The host has a "Copy invite link" button (allowed by the cut order).
+- **Email summary:** not built (last in order; must never block finalize).
+- `/bills`: folded into `/home` ("Bills you host"), so no separate page.
+
+---
+
 ## Verified by me (human)
 
