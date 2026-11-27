@@ -99,10 +99,29 @@ function ReceiptScan({ billId, bill }: { billId: string; bill: BillState }) {
       {meta.receiptKey && (
         <details className="mt-3 text-sm">
           <summary className="cursor-pointer text-muted-foreground">Show the photo (only you can see it)</summary>
-          <img src={getUrl(meta.receiptKey)} alt="Receipt" className="mt-2 max-h-[28rem] rounded border border-border" />
+          <ReceiptImage src={getUrl(meta.receiptKey)} />
         </details>
       )}
     </div>
+  )
+}
+
+/**
+ * The host's private photo. In 2 of ~9 deployed test runs the first load came
+ * back empty and the cause wasn't found (NOTES.md), so retry once after 1s.
+ */
+function ReceiptImage({ src }: { src: string }) {
+  const [attempt, setAttempt] = useState(0)
+  const url = attempt === 0 ? src : `${src}${src.includes('?') ? '&' : '?'}retry=${attempt}`
+  return (
+    <img
+      src={url}
+      alt="Receipt"
+      className="mt-2 max-h-112 rounded border border-border"
+      onError={() => {
+        if (attempt < 1) setTimeout(() => setAttempt((a) => a + 1), 1000)
+      }}
+    />
   )
 }
 
