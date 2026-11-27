@@ -317,5 +317,65 @@ discount (no regression).
 
 ---
 
+## Task 3 — Push, opt-in email, mobile pass, photo error, README (2026-11-27)
+
+1. **Pushed** the 13 Task-2 commits (`dc5c08f..fac052b main -> main`).
+
+2. **Opt-in "Email me my share"** (`src/actions/email-share.ts`, `src/lib/share-email.ts`).
+   - Caller must be in `bill-people` **and** the bill must be `finalized`.
+   - Address: read on the server from the caller's **main-room** `users` row
+     via `ctx.userId`. It's never taken from the request, never returned, and
+     never written to a bill room.
+   - Content comes from the frozen `bill-meta.result`: the caller's own items
+     and columns only. No other names or amounts, no host address, no
+     `reply_to`/`from`/cc/bcc. Item names are HTML-escaped (they come from receipts).
+   - Cap: 3 per user per UTC day (`email-usage` collection, main room,
+     unreadable by every role), counted per attempt. Email stays
+     developer-billed and is never `browser: true`.
+   - `bill-meta.emailStatus` = `{ userId: 'sent' | 'failed' }` only. It's one
+     JSON field shared by everyone, so a concurrent writer could overwrite
+     someone's entry. Each writer re-reads and re-applies its own entry (bounded).
+   - The link in the email is built from `env.APP_NAME`, never from the request.
+   - **Tests:** 14 vitest cases with in-memory fake tools whose `integration()`
+     records the email instead of sending it (the stub at the external
+     boundary): non-participant refused, every non-finalized state refused, cap
+     and next-day reset, per-user cap, no `@` anywhere in bill-room records,
+     no leak of other names/amounts/addresses, failure recorded as `failed`,
+     no-address and no-items cases, two simultaneous senders. Real worker
+     (Playwright): refused before finalize, refused for a non-participant
+     (both before any send). UI: action response stubbed in the browser for
+     the failure message, then success. **No real email was sent by any test.**
+   - Design choice: the core takes the room tools as arguments, so it's
+     testable without the worker runtime. The action is a 10-line wrapper.
+
+3. **Mobile pass at 390×844.** `deepspace test screenshot` can't sign in, so it was
+   used for the landing page and signed-out `/home`. A local-only Playwright audit
+   (same viewport, test accounts) covered home, host setup, an 8-item claim board
+   and results, measuring the four problems:
+   - Sideways scroll: **0 px** everywhere. Inputs under 16 px: **none**. Sticky
+     total bar: clears the last item by 17 px (not covering).
+   - **Tap targets under 44 px: 59 on host setup**, plus nav controls everywhere.
+     Fixed on phones only (`sm:`/`md:` keep desktop): Button and Input 44 px, ✕
+     and tip-mode buttons `min-w-11`, nav toggle 44×44, brand/account/links 44 px.
+     After: **0 small targets on all four screens.**
+   - **Found a worse bug:** in the host editor the item name box was **45 px wide**
+     ("Ma", "Ca"…), so names were unreadable. The name now gets its own line on phones.
+
+4. **Photo failure message:** after the one retry, "Couldn't load the photo. The
+   items above are unaffected." instead of a broken image. Tested by blocking
+   `/api/files/*` in the browser after a real scan (local-only test, one haiku call).
+
+5. **README.md** for reviewers: what it is, live URL, how to run, architecture,
+   what was deliberately not built and why, known limitations. No personal info.
+
+**Tests after every step:** unit **89 passed**. `deepspace test run all` **20
+passed, 1 skipped** (the local-only mobile audit is picked up too; the photo test
+skips without `RECEIPT_PATH`). Deployed after steps 1–2, and again at the end.
+
+**For the human:** the one real email send is yours to do from the live UI (see
+the final report). It costs $0.013 and counts 1 of your 3 per day.
+
+---
+
 ## Verified by me (human)
 
