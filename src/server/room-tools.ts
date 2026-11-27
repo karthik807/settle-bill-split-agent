@@ -22,9 +22,7 @@ import type { ActionResult, ActionTools } from 'deepspace/worker'
 import { integrations } from '../integrations.js'
 import type { Env } from '../../worker.js'
 
-/** A bill id: lowercase v4 UUID, as minted by crypto.randomUUID() on the server. */
-export const BILL_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
-export const BILL_ROOM_RE = /^bill:[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
+import { BILL_ROOM_RE, isBillId } from '../lib/bill-ids.js'
 
 export function mainRoomId(env: Env): string {
   return `app:${env.DEEPSPACE_APP_ID}`
@@ -32,7 +30,7 @@ export function mainRoomId(env: Env): string {
 
 /** Validate a bill id from request input and return its room id, or null. */
 export function billRoomId(billId: unknown): string | null {
-  return typeof billId === 'string' && BILL_ID_RE.test(billId) ? `bill:${billId}` : null
+  return isBillId(billId) ? `bill:${billId}` : null
 }
 
 export function createRoomTools(
