@@ -22,9 +22,12 @@
 
 export const integrations: Record<
   string,
-  { billing: 'developer' | 'user'; anonymous?: boolean }
+  { billing: 'developer' | 'user'; anonymous?: boolean; browser?: boolean }
 > = {
   google: { billing: 'user' },
   composio: { billing: 'user' },
-  // openai: { billing: 'developer', anonymous: true },
+  // Settle: owner-paid, called ONLY from server actions (receipt extraction,
+  // summary email). Never `browser: true`. See src/server/http-routes.ts.
+  anthropic: { billing: 'developer' },
+  email: { billing: 'developer' },
 }

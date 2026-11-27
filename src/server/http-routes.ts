@@ -240,6 +240,16 @@ export function registerAuthAndIntegrationRoutes(app: Hono<AppContext>): void {
     const config = lookupOwn(integrations, integrationName)
     const billingMode = config?.billing ?? 'developer'
 
+    // Settle: the BROWSER may not spend the owner's credits directly. Any
+    // signed-in Google/GitHub user could otherwise call anthropic/email/etc.
+    // from devtools, bypassing the per-host caps that live in server actions.
+    // Owner-billed integrations are reachable from the browser only when
+    // src/integrations.ts marks them `browser: true` (none do). Server actions
+    // call integrations through room-tools.ts, which is unaffected.
+    if (billingMode === 'developer' && !config?.browser) {
+      return c.json({ error: 'This integration is only available to server actions' }, 403)
+    }
+
     // Sign-in is required unless the app opts this integration into anonymous
     // use; developer billing would otherwise let any visitor spend the owner's
     // credits. User billing always needs a caller to bill.
