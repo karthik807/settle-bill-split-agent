@@ -112,6 +112,14 @@ function ReceiptScan({ billId, bill }: { billId: string; bill: BillState }) {
  */
 function ReceiptImage({ src }: { src: string }) {
   const [attempt, setAttempt] = useState(0)
+  const [failed, setFailed] = useState(false)
+  if (failed) {
+    return (
+      <p className="mt-2 text-sm text-muted-foreground" data-testid="photo-error">
+        Couldn't load the photo. The items above are unaffected.
+      </p>
+    )
+  }
   const url = attempt === 0 ? src : `${src}${src.includes('?') ? '&' : '?'}retry=${attempt}`
   return (
     <img
@@ -120,6 +128,7 @@ function ReceiptImage({ src }: { src: string }) {
       className="mt-2 max-h-112 rounded border border-border"
       onError={() => {
         if (attempt < 1) setTimeout(() => setAttempt((a) => a + 1), 1000)
+        else setFailed(true)
       }}
     />
   )
