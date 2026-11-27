@@ -182,7 +182,7 @@ function ItemRow({
         value={name}
         disabled={disabled || busy}
         onChange={(e) => setName(e.target.value)}
-        className="min-w-0 flex-1"
+        className="min-w-0 basis-full sm:basis-auto sm:flex-1"
       />
       <Input
         aria-label="Quantity"
@@ -199,7 +199,7 @@ function ItemRow({
         value={price}
         disabled={disabled || busy}
         onChange={(e) => setPrice(e.target.value)}
-        className="w-28 text-right tabular-nums"
+        className="min-w-0 flex-1 text-right tabular-nums sm:w-28 sm:flex-none"
         aria-invalid={price !== '' && cents === null}
       />
       {!disabled && (
@@ -208,7 +208,7 @@ function ItemRow({
             {item ? 'Save' : 'Add'}
           </Button>
           {item && (
-            <Button type="button" size="sm" variant="ghost" onClick={remove} disabled={busy} aria-label={`Delete ${item.name}`}>
+            <Button type="button" size="sm" variant="ghost" className="min-w-11" onClick={remove} disabled={busy} aria-label={`Delete ${item.name}`}>
               ✕
             </Button>
           )}
@@ -305,6 +305,7 @@ function Charges({ billId, bill, disabled }: { billId: string; bill: BillState; 
               type="button"
               size="sm"
               role="radio"
+              className="min-w-11"
               aria-checked={f.tipMode === m}
               variant={f.tipMode === m ? 'default' : 'outline'}
               disabled={disabled || busy}
