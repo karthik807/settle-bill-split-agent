@@ -17,3 +17,7 @@ src/modals.tsx
 # Local secrets (defensive; app secrets belong in `npx deepspace secrets`)
 .env
 .env.*
+
+# Local-only experiments (e.g. real receipt photos). Never committed.
+tests/local-only/
+*.heic

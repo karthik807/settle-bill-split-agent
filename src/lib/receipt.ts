@@ -37,7 +37,9 @@ Rules:
 - Do NOT calculate, correct, or round anything. Transcribe only.
 - items: only things that were purchased. Subtotal, tax, fee, discount, tip, total and payment lines are NOT items.
 - quantity: the printed quantity, or 1 if none is shown. lineTotal is the amount printed at the end of the line.
-- tax: the sum of all tax lines, or "0.00" if none. fees: service charges / surcharges, or "0.00". discount: discounts and coupons as a POSITIVE amount, or "0.00".
+- Item-level savings: when a SAVINGS / coupon / discount line clearly belongs to the item directly above it (often followed by "PRICE YOU PAY"), use that item's price AFTER the saving as its lineTotal, and do NOT count that saving in discount.
+- tax: the sum of all tax lines, or "0.00" if none. fees: service charges / surcharges / bag fees, or "0.00". discount: ONLY whole-bill discounts (e.g. "10% off your order"), as a POSITIVE amount, or "0.00".
+- Ignore loyalty summaries such as year-to-date savings or points; they are not part of this bill.
 - tip: a tip amount only if one is printed or clearly handwritten; a blank tip line means "0.00".
 - total: the printed total due. If there is a blank "Total" line after a blank tip line, use the printed total above it.
 - Anything you cannot read confidently: add a short note to warnings.
