@@ -10,8 +10,21 @@
 import type { CollectionSchema } from 'deepspace/schema'
 import { usersSchema } from './schemas/users-schema'
 import { settingsSchema } from './schemas/admin-schema'
+import {
+  billRoomSchemas,
+  extractionUsageSchema,
+  myBillsSchema,
+} from './schemas/bill-schemas'
 
+/** Every RecordRoom (main room AND bill rooms) is built with this list. */
 export const schemas: CollectionSchema[] = [
   usersSchema,
   settingsSchema,
+  myBillsSchema,
+  extractionUsageSchema,
+  ...billRoomSchemas,
 ]
+
+/** What the browser mounts for the MAIN room. Bill collections are mounted
+ *  separately, per bill, in a `bill:<id>` RecordScope. */
+export const mainRoomSchemas: CollectionSchema[] = [usersSchema, settingsSchema, myBillsSchema]
